@@ -1,0 +1,17 @@
+# Dropnova · Conexión directa con Dropi Chile
+
+Propuesta para revisión; no hay credencial ni despacho de prueba real. El checkout mantiene la solicitud contra entrega pendiente. Solo un cambio de pendiente o contactado a confirmado desde el panel privado podrá iniciar el despacho, y solo cuando se habilite expresamente. No se guardan secretos en el repositorio ni se trasladan datos de clientes a hojas de cálculo.
+
+[Documentación de Dropi Chile](https://api.dropi.cl/integrations/documentation). Contrato publicado: `POST /integrations/whoiam`, `GET /integrations/department/all/with-cities`, `POST /integrations/orders/myorders` y `GET /integrations/orders/myorders/{id}`. El registro WooCommerce no se presume autorizado para esta conexión.
+
+## Antes de publicar o habilitar
+
+1. Pedir a soporte de Dropi Chile una integración apta para una tienda propia, el titular/ID de la cuenta de Chile, el entorno de pruebas y si se requiere autorizar el dominio o una IP de salida. No enviar contraseña, token ni datos de compradores por chat.
+2. Con los permisos del entorno de pruebas, validar identidad, región y comuna, SKU y unidades. Confirmar con Dropi que el cuerpo oficial de creación despacha en Chile **con recaudo de CLP 24.990 y con servicio/transportadora adecuados**. La especificación general no documenta selección de transportadora en ese cuerpo; si Dropi exige otro campo, ajustar el adaptador antes de activar. Confirmar costo y cobertura vigentes, y qué formato viene en la respuesta de guía. Verificar tratamiento de datos, flete y acreditación contra entrega en la cuenta correcta.
+3. Probar migración y flujo integral en un Supabase no productivo con datos sintéticos. Usar una identidad de prueba autorizada por Dropi, no simular compras en la tienda publicada. Para los tests locales `node --test tests/dropi-chile.test.js` no se necesita token ni red.
+4. Una vez aprobada la prueba, aplicar `supabase/manual/dropi-dispatches.sql` y configurar solo en Production de Vercel `DROPI_INTEGRATION_KEY` (secreto de servidor), `DROPI_CHILE_OWNER_ID`, `DROPI_CHILE_COD_VERIFIED=true` y al final `DROPI_DISPATCH_ENABLED=true`. Sin ambas banderas, sin credenciales o en Preview el código no llama a Dropi. No habilitar si la tienda no puede garantizar que se confirmó el mismo pedido una sola vez.
+5. Piloto: una unidad del pack Dropnova, que son dos guirnaldas del SKU 169407, en La Serena o Coquimbo, Región de Coquimbo. Otros productos, cantidades, precios y comunas se dejan para gestión manual. Verificar el primer pedido genuino en ambos sistemas y el abono al liquidarse.
+
+## Seguimiento
+
+La aceptación devuelve un ID de Dropi, no una guía instantánea. El panel busca la guía cuando se abre el detalle, con un intervalo mínimo de cinco minutos. Una reserva de envío única por pedido evita doble POST. Un error ambiguo, corte o respuesta no reconocida nunca se reintenta automáticamente. Si un pedido queda pendiente de revisión, contrastar primero con Dropi usando la referencia del pedido, incluso si el panel no muestra ID. No borrar el registro de un envío hasta tener confirmación explícita de que Dropi no lo recibió; tampoco cambiar el estado local para dar por hecho que se canceló un envío externo. Guardar una nota no intenta despachar pedidos ya confirmados. Tras corregir un error previo al envío, gestionar el pedido manualmente sin saltarse la revisión de duplicados. Los avisos a Héctor siguen siendo una función separada que nace en Dropnova.
